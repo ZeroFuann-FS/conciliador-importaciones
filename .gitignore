@@ -11,3 +11,6 @@ wheels/
 
 # bloqueos de OnlyOffice/LibreOffice
 .~lock.*
+
+# secretos
+.env

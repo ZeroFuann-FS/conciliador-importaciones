@@ -1,0 +1,17 @@
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: conciliador-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}          # ¿de dónde sale?
+      MSSQL_PID: Developer
+    ports:
+      - "127.0.0.1:1433:1433"                       # puerto de tu laptop : puerto del contenedor
+    volumes:
+      - datos-sql:/var/opt/mssql:Z
+    restart: unless-stopped
+
+volumes:
+  datos-sql:
+  
