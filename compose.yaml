@@ -10,6 +10,7 @@ services:
       - "127.0.0.1:1433:1433"                       # puerto de tu laptop : puerto del contenedor
     volumes:
       - datos-sql:/var/opt/mssql:Z
+      - ./datos/entrada:/datos:ro,Z
     restart: unless-stopped
 
 volumes:
