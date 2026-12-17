@@ -5,6 +5,7 @@ Proyecto de práctica para conciliar importaciones: compara los pedimentos contr
 ## Requisitos
 
 - [Podman](https://podman.io/) con `podman compose`.
+- [uv](https://docs.astral.sh/uv/) para la parte de Python (instala Python 3.13 y pandas solo, sin tocar el Python de la computadora).
 - Tener prendido el socket de Podman (se hace una sola vez, no lleva sudo):
 
 ```bash
@@ -96,6 +97,35 @@ En `sql/03_consultas.sql` hay una consulta por cada error de [`ERRORES.md`](ERRO
 - Las tablas se unen siempre por pedimento **y** número de parte, porque la misma parte puede venir en varios pedimentos.
 - La tolerancia de $1 en la consulta 2 es para no marcar como error las diferencias de centavos por redondeo.
 
+## Limpieza con pandas
+
+En la vida real los archivos casi nunca llegan limpios. Los exporta un sistema, alguien los abre en Excel y los vuelve a guardar, y en el camino cambian fechas, se meten comas y se cuelan filas repetidas. Si se comparan así, salen errores que no existen y se escapan los que sí.
+
+`datos/sucios/facturas_sucio.csv` es el mismo archivo de facturas, pero con la mugre típica. `src/conciliador_importaciones/limpieza.py` lo deja igual al de `datos/entrada/facturas.csv`.
+
+```bash
+uv sync
+uv run python src/conciliador_importaciones/limpieza.py
+```
+
+Primero salen los conteos (**13 filas al leer y 11 después**), luego la tabla limpia y el tipo de cada columna.
+
+| Problema en el archivo sucio | Ejemplo | Cómo se arregla |
+|---|---|---|
+| BOM al inicio (lo mete OnlyOffice o Excel al guardar) | `\ufeffFactura` | `read_csv(..., encoding="utf-8-sig")` |
+| Encabezados con espacios y mayúsculas | ` Factura `, `Numero Parte` | `str.strip()`, `str.lower()` y `str.replace(" ", "_")` |
+| Fila vacía | `,,,,,,` | `dropna(how="all")` |
+| Fila repetida | ESP-120 de INV-1001 dos veces | `drop_duplicates()` |
+| Número de parte en minúsculas y con espacios | ` arn-2045 ` | `str.strip().str.upper()` |
+| Pedimento con doble espacio | `26 24  3912 6000123` | `str.split().str.join(" ")` |
+| Cantidad con coma de miles | `"4,000"` | quitar la coma y `astype(int)` |
+| Precio con signo de pesos | `$25.00` | quitar el `$` y `astype(float)` |
+| Fecha en MM-DD-YY | `10-30-26` | `pd.to_datetime(..., format="%m-%d-%y")` |
+
+- Al leer, pandas deja `cantidad` y `precio_unitario_usd` como texto por la coma y el `$`. Con texto no se puede multiplicar cantidad × precio, por eso hay que convertirlos.
+- La fecha siempre se convierte con `format`. Sin él pandas adivina, y `11-06-26` lo puede leer como 6 de noviembre o como 11 de junio sin avisar.
+- El pedimento no se deja todo pegado: se queda con un espacio entre bloques, igual que en los otros archivos, para que haga match.
+
 ## Apagar
 
 ```bash
@@ -108,7 +138,10 @@ Los datos se quedan guardados en el volumen `datos-sql`. Si quieres borrar todo 
 
 ```
 datos/entrada/   CSV de ejemplo (pedimentos, facturas e inventario)
-docs/            conceptos de comercio exterior y notas de SQL
+datos/sucios/    las mismas facturas, pero sucias, para practicar la limpieza
+docs/            conceptos de comercio exterior y notas de SQL y pandas
 sql/             scripts de la base de datos
+src/             código de Python (limpieza con pandas)
 compose.yaml     contenedor de SQL Server
+pyproject.toml   dependencias de Python (las maneja uv)
 ```
