@@ -126,6 +126,24 @@ Primero salen los conteos (**13 filas al leer y 11 después**), luego la tabla l
 - La fecha siempre se convierte con `format`. Sin él pandas adivina, y `11-06-26` lo puede leer como 6 de noviembre o como 11 de junio sin avisar.
 - El pedimento no se deja todo pegado: se queda con un espacio entre bloques, igual que en los otros archivos, para que haga match.
 
+## Conciliación con pandas
+
+`src/conciliador_importaciones/conciliacion.py` aplica las mismas 4 reglas de las consultas SQL, pero en Python, y junta todo en una sola tabla de diferencias. Lee los CSV de `datos/entrada/`, así que no necesita la base de datos prendida.
+
+```bash
+uv run python src/conciliador_importaciones/conciliacion.py
+```
+
+| Error | Parte | Detalle |
+|---|---|---|
+| Cantidad | ARN-2045 | declaradas 500, recibidas 480 |
+| Valor | TOR-M8 | declarado $720, facturado $900 |
+| No está en los dos | BOL-30 | solo en factura |
+| Fracción | ARN-2045 | 8544.30.02 en un pedimento y 8544.42.99 en otro (ocupa 2 filas) |
+
+- SEN-07 no sale, porque sus 3 centavos están dentro de la tolerancia fija de $1.
+- La regla de cantidades parte del pedimento, así que todavía no detecta lo que llegó al almacén sin declararse.
+
 ## Apagar
 
 ```bash
@@ -139,9 +157,9 @@ Los datos se quedan guardados en el volumen `datos-sql`. Si quieres borrar todo 
 ```
 datos/entrada/   CSV de ejemplo (pedimentos, facturas e inventario)
 datos/sucios/    las mismas facturas, pero sucias, para practicar la limpieza
-docs/            conceptos de comercio exterior y notas de SQL y pandas
+docs/            conceptos de comercio exterior y notas de SQL, pandas y conciliación
 sql/             scripts de la base de datos
-src/             código de Python (limpieza con pandas)
+src/             código de Python (limpieza y conciliación con pandas)
 compose.yaml     contenedor de SQL Server
 pyproject.toml   dependencias de Python (las maneja uv)
 ```
