@@ -144,6 +144,24 @@ uv run python src/conciliador_importaciones/conciliacion.py
 - SEN-07 no sale, porque sus 3 centavos están dentro de la tolerancia fija de $1.
 - La regla de cantidades parte del pedimento, así que todavía no detecta lo que llegó al almacén sin declararse.
 
+## Reporte en Excel
+
+`src/conciliador_importaciones/reporte.py` toma la tabla de diferencias y la guarda en un Excel para compartirla con quien no usa Python.
+
+```bash
+uv run python src/conciliador_importaciones/reporte.py
+```
+
+El archivo queda en `datos/salida/reporte_conciliacion.xlsx` y tiene 2 hojas:
+
+| Hoja | Qué trae |
+|---|---|
+| Resumen | Cuántas partes tienen cada tipo de error y cuántas filas ocupan |
+| Diferencias | Cada diferencia con su pedimento, número de parte y detalle |
+
+- Las dos hojas llevan encabezado fijo, filtros y un color por tipo de error.
+- La carpeta `datos/salida/` no se sube a GitHub, porque el reporte se puede volver a generar.
+
 ## Apagar
 
 ```bash
@@ -156,10 +174,11 @@ Los datos se quedan guardados en el volumen `datos-sql`. Si quieres borrar todo 
 
 ```
 datos/entrada/   CSV de ejemplo (pedimentos, facturas e inventario)
+datos/salida/    reporte en Excel (se genera, no se sube)
 datos/sucios/    las mismas facturas, pero sucias, para practicar la limpieza
-docs/            conceptos de comercio exterior y notas de SQL, pandas y conciliación
+docs/            conceptos de comercio exterior y notas de SQL, pandas, conciliación y reporte
 sql/             scripts de la base de datos
-src/             código de Python (limpieza y conciliación con pandas)
+src/             código de Python (limpieza, conciliación y reporte en Excel)
 compose.yaml     contenedor de SQL Server
 pyproject.toml   dependencias de Python (las maneja uv)
 ```
