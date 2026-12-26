@@ -12,10 +12,10 @@ Lo que vi en la sesión 7 (reporte en Excel), con ejemplos de este proyecto. El 
 ## Reutilizar lo de la sesión 6
 
 ```python
-from conciliador_importaciones.conciliacion import diferencias, pedimentos
+from conciliador_importaciones.conciliacion import conciliar, leer_tablas
 ```
 
-Las reglas no se repiten, solo se trae la tabla ya hecha. Al importar un archivo, Python lo ejecuta completo, por eso también sale en la terminal lo que imprime `conciliacion.py`.
+Las reglas no se repiten: `conciliar` regresa la tabla de diferencias ya hecha. En la sesión 8 el código pasó a funciones, por eso al importarlo ya no se ejecuta todo.
 
 ## El resumen
 
@@ -34,9 +34,9 @@ resumen = (
 ## Escribir el archivo
 
 ```python
-with pd.ExcelWriter(SALIDA, engine="openpyxl") as archivo:
-    resumen.to_excel(archivo, sheet_name="Resumen", index=False)
-    detalle.to_excel(archivo, sheet_name="Diferencias", index=False)
+with pd.ExcelWriter(salida, engine="openpyxl") as archivo:
+    hacer_resumen(diferencias).to_excel(archivo, sheet_name="Resumen", index=False)
+    hacer_detalle(diferencias).to_excel(archivo, sheet_name="Diferencias", index=False)
 ```
 
 - `ExcelWriter` abre un solo archivo y cada `to_excel` le agrega una hoja.

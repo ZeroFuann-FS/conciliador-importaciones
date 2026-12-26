@@ -162,6 +162,22 @@ El archivo queda en `datos/salida/reporte_conciliacion.xlsx` y tiene 2 hojas:
 - Las dos hojas llevan encabezado fijo, filtros y un color por tipo de error.
 - La carpeta `datos/salida/` no se sube a GitHub, porque el reporte se puede volver a generar.
 
+## Pruebas
+
+```bash
+uv run pytest
+```
+
+Son 20 pruebas y no necesitan la base de datos prendida:
+
+| Archivo | Qué revisa |
+|---|---|
+| `tests/test_conciliacion.py` | Las 4 reglas por separado, la orilla de la tolerancia y los datos de ejemplo completos |
+| `tests/test_limpieza.py` | Que las facturas sucias queden igual a las limpias |
+| `tests/test_reporte.py` | Que el Excel traiga sus 2 hojas, también cuando no hay diferencias |
+
+Si la misma parte de un pedimento viene repartida en varias facturas, primero se suman y luego se comparan contra el pedimento.
+
 ## Apagar
 
 ```bash
@@ -176,9 +192,10 @@ Los datos se quedan guardados en el volumen `datos-sql`. Si quieres borrar todo 
 datos/entrada/   CSV de ejemplo (pedimentos, facturas e inventario)
 datos/salida/    reporte en Excel (se genera, no se sube)
 datos/sucios/    las mismas facturas, pero sucias, para practicar la limpieza
-docs/            conceptos de comercio exterior y notas de SQL, pandas, conciliación y reporte
+docs/            conceptos de comercio exterior y notas de SQL, pandas, conciliación, reporte y pruebas
 sql/             scripts de la base de datos
 src/             código de Python (limpieza, conciliación y reporte en Excel)
+tests/           pruebas con pytest
 compose.yaml     contenedor de SQL Server
 pyproject.toml   dependencias de Python (las maneja uv)
 ```

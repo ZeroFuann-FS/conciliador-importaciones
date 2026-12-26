@@ -38,16 +38,17 @@ precios = valores[valores["diferencia"].abs() > TOLERANCIA_USD]
 
 - La factura trae cantidad y precio por pieza, y el pedimento trae el total. Primero se multiplica para comparar lo mismo.
 - Aquí va `inner`, porque solo se puede comparar el valor de lo que está en los dos lados.
+- Si la misma parte viene en varias facturas, primero se suman con `groupby(LLAVE)` (se agregó en la sesión 8).
 - `abs()` quita el signo. Sin él, una factura de $180 **de menos** (−180) no se detectaría.
 - La tolerancia es una **cantidad fija** de $1. $10,000 contra $10,005 sí sale, aunque sea el 0.05 %. También existe la tolerancia por porcentaje, pero en montos grandes deja pasar diferencias grandes: el 1 % de $10,000 son $100.
 
 ## Regla 3: partes que no están en los dos lados
 
 ```python
-presencia = pedimentos[LLAVE].merge(facturas[LLAVE], on=LLAVE, how="outer", indicator=True)
+presencia = pedimentos[LLAVE].merge(facturadas, on=LLAVE, how="outer", indicator=True)
 ```
 
-`indicator=True` agrega la columna `_merge`, que dice de dónde salió cada fila:
+`facturadas` son las partes de las facturas sin repetir. `indicator=True` agrega la columna `_merge`, que dice de dónde salió cada fila:
 
 | `_merge` | Qué quiere decir |
 |---|---|
