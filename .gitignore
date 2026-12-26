@@ -14,3 +14,5 @@ wheels/
 
 # secretos
 .env
+# Reportes que genera el programa
+datos/salida/
