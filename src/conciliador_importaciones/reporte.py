@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from conciliador_importaciones.conciliacion import diferencias, pedimentos
+from conciliador_importaciones.conciliacion import conciliar, leer_tablas
 
 SALIDA = Path("datos/salida/reporte_conciliacion.xlsx")
 
@@ -15,25 +15,29 @@ COLORES = {
     "Fracción": "DDEBF7",
 }
 
-# Hoja 1: cuántas partes tienen cada error
-resumen = (
-    diferencias.groupby("error", sort=False)
-    .agg(partes=("numero_parte", "nunique"), filas=("numero_parte", "size"))
-    .reset_index()
-)
 
-# Hoja 2: el detalle, con encabezados para gente y no para código
-detalle = diferencias.rename(columns={
-    "error": "Error",
-    "pedimento": "Pedimento",
-    "numero_parte": "Número de parte",
-    "detalle": "Detalle",
-})
-resumen = resumen.rename(columns={
-    "error": "Error",
-    "partes": "Partes con error",
-    "filas": "Filas en el detalle",
-})
+def hacer_resumen(diferencias):
+    """Hoja 1: cuántas partes tienen cada error."""
+    resumen = (
+        diferencias.groupby("error", sort=False)
+        .agg(partes=("numero_parte", "nunique"), filas=("numero_parte", "size"))
+        .reset_index()
+    )
+    return resumen.rename(columns={
+        "error": "Error",
+        "partes": "Partes con error",
+        "filas": "Filas en el detalle",
+    })
+
+
+def hacer_detalle(diferencias):
+    """Hoja 2: el detalle, con encabezados para gente y no para código."""
+    return diferencias.rename(columns={
+        "error": "Error",
+        "pedimento": "Pedimento",
+        "numero_parte": "Número de parte",
+        "detalle": "Detalle",
+    })
 
 
 def dar_formato(hoja):
@@ -55,13 +59,22 @@ def dar_formato(hoja):
         fila[0].fill = PatternFill("solid", fgColor=color)
 
 
-# Escribir el archivo
-SALIDA.parent.mkdir(parents=True, exist_ok=True)
-with pd.ExcelWriter(SALIDA, engine="openpyxl") as archivo:
-    resumen.to_excel(archivo, sheet_name="Resumen", index=False)
-    detalle.to_excel(archivo, sheet_name="Diferencias", index=False)
-    for hoja in archivo.sheets.values():
-        dar_formato(hoja)
+def guardar(diferencias, salida=SALIDA):
+    """Escribe el Excel con las 2 hojas."""
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    with pd.ExcelWriter(salida, engine="openpyxl") as archivo:
+        hacer_resumen(diferencias).to_excel(archivo, sheet_name="Resumen", index=False)
+        hacer_detalle(diferencias).to_excel(archivo, sheet_name="Diferencias", index=False)
+        for hoja in archivo.sheets.values():
+            dar_formato(hoja)
 
-print(f"\nRevisé {len(pedimentos)} renglones de pedimento")
-print(f"Reporte guardado en {SALIDA}")
+
+def main():
+    pedimentos, facturas, inventario = leer_tablas()
+    guardar(conciliar(pedimentos, facturas, inventario))
+    print(f"Revisé {len(pedimentos)} renglones de pedimento")
+    print(f"Reporte guardado en {SALIDA}")
+
+
+if __name__ == "__main__":
+    main()

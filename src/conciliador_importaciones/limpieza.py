@@ -2,37 +2,53 @@ import pandas as pd
 
 RUTA = "datos/sucios/facturas_sucio.csv"
 
-# Leer el CSV (utf-8-sig se come el BOM que mete OnlyOffice)
-df = pd.read_csv(RUTA, encoding="utf-8-sig")
 
-# Limpiar los nombres de las columnas
-df.columns = (
-    df.columns
-    .str.strip()                # 1. quita espacios de los lados
-    .str.lower()                # 2. todo a minúsculas
-    .str.replace(" ", "_")      # 3. espacio → guion bajo
-)
+def leer_sucio(ruta=RUTA):
+    """Lee el CSV (utf-8-sig se come el BOM que mete OnlyOffice)."""
+    return pd.read_csv(ruta, encoding="utf-8-sig")
 
-# Quitar filas vacías y duplicadas
-print("Filas al leer:", len(df))
-df = df.dropna(how="all")       # tira las filas donde TODO está vacío
-df = df.drop_duplicates()       # tira las filas repetidas idénticas
-print("Filas después:", len(df))
 
-# Limpiar texto: número de parte y pedimento
-df["numero_parte"] = df["numero_parte"].str.strip().str.upper()
-df["pedimento"] = df["pedimento"].str.split().str.join(" ")
+def limpiar(df):
+    """Regresa una copia limpia de las facturas, sin tocar la original."""
+    df = df.copy()
 
-# Convertir cantidad y precio a números
-df["cantidad"] = df["cantidad"].str.replace(",", "").astype(int)
-df["precio_unitario_usd"] = (
-    df["precio_unitario_usd"]
-    .str.replace("$", "")
-    .astype(float)
-)
+    # Limpiar los nombres de las columnas
+    df.columns = (
+        df.columns
+        .str.strip()                # 1. quita espacios de los lados
+        .str.lower()                # 2. todo a minúsculas
+        .str.replace(" ", "_")      # 3. espacio → guion bajo
+    )
 
-# Convertir la fecha (viene MM-DD-YY)
-df["fecha"] = pd.to_datetime(df["fecha"], format="%m-%d-%y")
+    # Quitar filas vacías y duplicadas
+    df = df.dropna(how="all")       # tira las filas donde TODO está vacío
+    df = df.drop_duplicates()       # tira las filas repetidas idénticas
 
-print(df)
-print(df.dtypes)
+    # Limpiar texto: número de parte y pedimento
+    df["numero_parte"] = df["numero_parte"].str.strip().str.upper()
+    df["pedimento"] = df["pedimento"].str.split().str.join(" ")
+
+    # Convertir cantidad y precio a números
+    df["cantidad"] = df["cantidad"].str.replace(",", "").astype(int)
+    df["precio_unitario_usd"] = (
+        df["precio_unitario_usd"]
+        .str.replace("$", "")
+        .astype(float)
+    )
+
+    # Convertir la fecha (viene MM-DD-YY)
+    df["fecha"] = pd.to_datetime(df["fecha"], format="%m-%d-%y")
+    return df
+
+
+def main():
+    sucio = leer_sucio()
+    print("Filas al leer:", len(sucio))
+    limpio = limpiar(sucio)
+    print("Filas después:", len(limpio))
+    print(limpio)
+    print(limpio.dtypes)
+
+
+if __name__ == "__main__":
+    main()
