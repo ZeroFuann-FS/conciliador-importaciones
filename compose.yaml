@@ -10,9 +10,36 @@ services:
       - "127.0.0.1:1433:1433"                       # puerto de tu laptop : puerto del contenedor
     volumes:
       - datos-sql:/var/opt/mssql:Z
-      - ./datos/entrada:/datos:ro,Z
+      - ./datos/entrada:/datos:ro,z                  # z minúscula: la carpeta la comparten 2 contenedores
+    restart: unless-stopped
+
+  # El conciliador en Python. Sin "ports": solo lo ve n8n, no la red de la casa
+  api:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: localhost/conciliador-api
+    container_name: conciliador-api
+    volumes:
+      - ./datos/entrada:/app/datos/entrada:ro,z
+      - ./datos/salida:/app/datos/salida:z
+    restart: unless-stopped
+
+  n8n:
+    image: docker.io/n8nio/n8n:stable
+    container_name: conciliador-n8n
+    environment:
+      GENERIC_TIMEZONE: America/Mexico_City         # para que las 8:00 sean las 8:00 de aquí
+      TZ: America/Mexico_City
+      N8N_DIAGNOSTICS_ENABLED: "false"              # no mandar datos de uso
+    ports:
+      - "127.0.0.1:5678:5678"                       # 127.0.0.1: solo se abre desde esta laptop
+    volumes:
+      - datos-n8n:/home/node/.n8n
+      - ./n8n:/flujos:ro,z
     restart: unless-stopped
 
 volumes:
   datos-sql:
+  datos-n8n:
   

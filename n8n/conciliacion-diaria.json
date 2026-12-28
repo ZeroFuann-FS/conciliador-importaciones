@@ -1,0 +1,200 @@
+{
+  "id": "conciliadorS9",
+  "name": "Conciliación diaria",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "c0c0c0c0-0000-4000-8000-000000000001",
+      "name": "Cada día hábil a las 8",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c0c0c0c0-0000-4000-8000-000000000002",
+      "name": "Probar a mano",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/conciliar",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "c0c0c0c0-0000-4000-8000-000000000003",
+      "name": "Conciliar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "hay",
+              "leftValue": "={{ $json.total_diferencias }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c0c0c0c0-0000-4000-8000-000000000004",
+      "name": "¿Hay diferencias?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "resumen",
+              "value": "={{ 'Encontré ' + $json.total_diferencias + ' diferencias en ' + $json.renglones_revisados + ' renglones de pedimento:\\n' + $json.diferencias.map(d => '- ' + d.error + ' en ' + d.numero_parte + ' (pedimento ' + d.pedimento + '): ' + d.detalle).join('\\n') }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "reporte",
+              "value": "={{ $json.reporte }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c0c0c0c0-0000-4000-8000-000000000005",
+      "name": "Armar resumen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "t1",
+              "name": "resumen",
+              "value": "={{ 'Todo cuadra. Revisé ' + $json.renglones_revisados + ' renglones de pedimento.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c0c0c0c0-0000-4000-8000-000000000006",
+      "name": "Todo cuadra",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Cada día hábil a las 8": {
+      "main": [
+        [
+          {
+            "node": "Conciliar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Probar a mano": {
+      "main": [
+        [
+          {
+            "node": "Conciliar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conciliar": {
+      "main": [
+        [
+          {
+            "node": "¿Hay diferencias?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay diferencias?": {
+      "main": [
+        [
+          {
+            "node": "Armar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Todo cuadra",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Mexico_City"
+  }
+}
