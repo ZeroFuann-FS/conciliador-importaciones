@@ -29,7 +29,7 @@ Con 10 renglones eso se encuentra a mano. Con miles ya no, y un error así puede
 
 Las diferencias de hasta $1 no se marcan, porque casi siempre son centavos de redondeo.
 
-Al final deja un Excel con todas las diferencias, y con n8n puede correr solo.
+Al final deja un Excel con todas las diferencias, con n8n puede correr solo y, si quieres, Claude las explica en español.
 
 > Es un proyecto de práctica y los datos son 100 % inventados.
 
@@ -42,6 +42,8 @@ flowchart LR
     B --> D["Compara con<br>4 reglas"]
     D --> E["Reporte<br>en Excel"]
     D -->|regresa las diferencias| F{"¿Hay<br>diferencias?<br>(n8n)"}
+    D -.->|opcional| I["Claude explica<br>las diferencias"]
+    I -.-> F
     F -->|sí| G["Arma un resumen"]
     F -->|no| H["Avisa que<br>todo cuadra"]
 ```
@@ -119,7 +121,8 @@ El resultado sale en el nodo **Armar resumen**: 5 diferencias en 10 renglones.
 | [Conciliación](#3-conciliación-con-pandas) | Busca los mismos errores con Python | `conciliacion.py` |
 | [Reporte](#4-reporte-en-excel) | Pone las diferencias en un Excel | `reporte.py` |
 | [n8n](#5-automatización-con-n8n) | Lo corre solo | `api.py` y `n8n/` |
-| [Pruebas](#6-pruebas) | Revisa que las reglas sigan bien | `tests/` |
+| [Resumen con Claude](#6-resumen-con-claude) | Explica las diferencias en español | `resumen.py` |
+| [Pruebas](#7-pruebas) | Revisa que las reglas sigan bien | `tests/` |
 
 Los archivos de Python están en `src/conciliador_importaciones/`.
 
@@ -309,7 +312,28 @@ n8n vive en su propio contenedor y no puede ejecutar el Python del proyecto. Por
 
 Los pasos para levantarlo están en [Con n8n](#con-n8n).
 
-### 6. Pruebas
+### 6. Resumen con Claude
+
+**Qué hace:** toma las diferencias que ya encontraron las reglas y las explica en unas frases, con qué documento revisar en cada caso.
+
+**Por qué está:** una tabla dice qué no cuadra, pero quien la recibe tiene que interpretarla.
+
+Claude **no busca errores ni decide**, eso lo hacen las reglas. Antes de usar su respuesta, el código revisa que hable de todas las partes con diferencias y de ninguna otra. Si no, la descarta. El texto de todos modos puede equivocarse, por eso la lista original siempre va abajo.
+
+Es **opcional**: sin clave, o si Claude falla, la conciliación y el Excel salen igual. Para usarlo necesitas una clave de la [API de Claude](https://platform.claude.com/), que se paga por uso:
+
+1. Copia `.env.example` a `.env`, si no lo has hecho, y pon la clave en `ANTHROPIC_API_KEY`.
+2. Pruébalo solo:
+
+   ```bash
+   uv run --env-file .env python src/conciliador_importaciones/resumen.py
+   ```
+
+3. Para verlo en n8n, vuelve a levantar la API con `podman compose up -d --build --no-deps api n8n` e importa otra vez el flujo (paso 3 de [Con n8n](#con-n8n)).
+
+Las diferencias se mandan a Anthropic. Aquí los datos son inventados; con datos reales hace falta permiso de la empresa.
+
+### 7. Pruebas
 
 **Qué hace:** corre el código con datos de los que ya se sabe la respuesta y revisa que salga esa.
 
@@ -319,7 +343,7 @@ Los pasos para levantarlo están en [Con n8n](#con-n8n).
 uv run pytest
 ```
 
-Son 26 y no necesitan la base de datos ni n8n:
+Son 33 y no necesitan la base de datos ni n8n:
 
 | Archivo | Qué revisa |
 |---|---|
@@ -327,6 +351,7 @@ Son 26 y no necesitan la base de datos ni n8n:
 | `test_limpieza.py` | Que las facturas sucias queden igual a las limpias |
 | `test_reporte.py` | Que el Excel traiga sus 2 hojas, también cuando no hay diferencias |
 | `test_api.py` | Que la API regrese las diferencias, y qué contesta cuando algo falla |
+| `test_resumen.py` | Que se descarte el resumen si Claude inventa u olvida una parte, sin llamarlo de verdad |
 
 ## Apagar
 
@@ -342,10 +367,10 @@ Los datos se quedan guardados en los volúmenes `datos-sql` y `datos-n8n`. Si qu
 datos/entrada/   CSV de ejemplo (pedimentos, facturas e inventario)
 datos/salida/    reporte en Excel (se genera, no se sube)
 datos/sucios/    las mismas facturas, pero sucias, para practicar la limpieza
-docs/            conceptos de comercio exterior y notas de SQL, pandas, conciliación, reporte, pruebas y n8n
+docs/            conceptos de comercio exterior y notas de SQL, pandas, conciliación, reporte, pruebas, n8n y Claude
 n8n/             flujo de n8n para importar
 sql/             scripts de la base de datos
-src/             código de Python (limpieza, conciliación, reporte en Excel y API)
+src/             código de Python (limpieza, conciliación, reporte en Excel, resumen con Claude y API)
 tests/           pruebas con pytest
 Containerfile    contenedor de la API
 compose.yaml     contenedores de SQL Server, la API y n8n
