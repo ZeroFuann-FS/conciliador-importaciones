@@ -12,6 +12,7 @@ from conciliador_importaciones import api
 @pytest.fixture
 def servidor(tmp_path, monkeypatch):
     """Prende la API en un puerto libre y guarda el Excel en una carpeta temporal."""
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)  # que nunca llame a Claude de verdad
     original = api.correr
     monkeypatch.setattr(api, "correr", lambda: original(salida=tmp_path / "reporte.xlsx"))
     http = HTTPServer(("127.0.0.1", 0), api.Peticiones)

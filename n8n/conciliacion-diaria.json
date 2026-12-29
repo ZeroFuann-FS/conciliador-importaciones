@@ -93,7 +93,7 @@
             {
               "id": "r1",
               "name": "resumen",
-              "value": "={{ 'Encontré ' + $json.total_diferencias + ' diferencias en ' + $json.renglones_revisados + ' renglones de pedimento:\\n' + $json.diferencias.map(d => '- ' + d.error + ' en ' + d.numero_parte + ' (pedimento ' + d.pedimento + '): ' + d.detalle).join('\\n') }}",
+              "value": "={{ ($json.resumen_claude ? $json.resumen_claude + '\\n\\n' : '') + 'Encontré ' + $json.total_diferencias + ' diferencias en ' + $json.renglones_revisados + ' renglones de pedimento:\\n' + $json.diferencias.map(d => '- ' + d.error + ' en ' + d.numero_parte + ' (pedimento ' + d.pedimento + '): ' + d.detalle).join('\\n') }}",
               "type": "string"
             },
             {

@@ -1,11 +1,24 @@
 """API chiquita para que n8n pueda pedir la conciliación."""
 import json
+import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from conciliador_importaciones.conciliacion import conciliar, leer_tablas
 from conciliador_importaciones.reporte import SALIDA, guardar
+from conciliador_importaciones.resumen import a_texto, resumir
 
 PUERTO = 8000
+
+
+def explicar(diferencias):
+    """El resumen de Claude, o None. Si falla, la conciliación sale igual."""
+    if not diferencias or not os.environ.get("ANTHROPIC_API_KEY"):
+        return None
+    try:
+        return a_texto(resumir(diferencias))
+    except Exception as error:
+        print(f"Sin resumen de Claude: {error!r}", flush=True)
+        return None
 
 
 def correr(carpeta="datos/entrada", salida=SALIDA):
@@ -13,11 +26,13 @@ def correr(carpeta="datos/entrada", salida=SALIDA):
     pedimentos, facturas, inventario = leer_tablas(carpeta)
     diferencias = conciliar(pedimentos, facturas, inventario)
     guardar(diferencias, salida)
+    lista = diferencias.to_dict(orient="records")
     return {
         "renglones_revisados": len(pedimentos),
         "total_diferencias": len(diferencias),
         "por_error": diferencias["error"].value_counts(sort=False).to_dict(),
-        "diferencias": diferencias.to_dict(orient="records"),
+        "diferencias": lista,
+        "resumen_claude": explicar(lista),
         "reporte": str(salida),
     }
 

@@ -20,6 +20,8 @@ services:
       dockerfile: Containerfile
     image: localhost/conciliador-api
     container_name: conciliador-api
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}      # opcional: vacía, concilia igual pero sin resumen de Claude
     volumes:
       - ./datos/entrada:/app/datos/entrada:ro,z
       - ./datos/salida:/app/datos/salida:z
