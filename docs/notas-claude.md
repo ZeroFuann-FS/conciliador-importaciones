@@ -9,7 +9,25 @@ Lo que vi en la sesión 10, con ejemplos de este proyecto. El código está en `
 
 Si Claude decidiera, un día podría contestar distinto con los mismos datos, y en una revisión de aduanas eso no sirve.
 
-## El camino de los datos
+Para acordarme: Python es el **contador**, que revisa y encuentra los errores. Claude es **el que redacta**, que recibe la lista ya terminada y la explica.
+
+## Está apagado, y es a propósito
+
+La API de Claude se paga por uso, aparte de cualquier plan de Claude, y no la contraté. Sin clave en `.env`, `explicar()` regresa `None`, nunca se llama a Claude y no se cobra nada. Lo demás funciona igual.
+
+## Las partes de `resumen.py`
+
+| Parte | Qué hace |
+|---|---|
+| `INSTRUCCIONES` | Las reglas para Claude: usar solo esos datos, no inventar y no culpar a nadie |
+| `Pendiente` y `Resumen` | El formulario que debe llenar, para saber dónde viene cada dato |
+| `resumir()` | Manda las diferencias y recibe el formulario lleno |
+| `comprobar()` | Tira la respuesta si inventó una parte o se le olvidó una |
+| `a_texto()` | Lo convierte en texto normal |
+
+Y en `api.py`, `explicar()` revisa si hay clave antes de llamar a `resumir()`.
+
+## El camino de los datos (cuando está prendido)
 
 1. `conciliar()` saca la tabla de diferencias.
 2. `resumir()` manda a Claude solo esas diferencias, no los 3 archivos completos.
@@ -50,4 +68,14 @@ Porque las reglas dan siempre el mismo resultado y se pueden probar. Claude solo
 <details><summary>4. ¿Por qué las pruebas usan un cliente falso?</summary>
 
 Para que no cuesten, no necesiten internet y se puedan provocar los errores a propósito.
+</details>
+
+<details><summary>5. ¿Ya lo corriste con Claude de verdad?</summary>
+
+No. Está integrado como paso opcional y probado con respuestas simuladas, porque la API se paga por uso.
+</details>
+
+<details><summary>6. ¿Por qué usar un formato fijo y no texto libre?</summary>
+
+Porque así el código sabe dónde viene cada pedimento y cada parte, y los puede comparar con las diferencias reales.
 </details>

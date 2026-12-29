@@ -29,7 +29,7 @@ Con 10 renglones eso se encuentra a mano. Con miles ya no, y un error así puede
 
 Las diferencias de hasta $1 no se marcan, porque casi siempre son centavos de redondeo.
 
-Al final deja un Excel con todas las diferencias, con n8n puede correr solo y, si quieres, Claude las explica en español.
+Al final deja un Excel con todas las diferencias, y con n8n puede correr solo. También tiene un paso opcional para que Claude las explique en español.
 
 > Es un proyecto de práctica y los datos son 100 % inventados.
 
@@ -320,7 +320,11 @@ Los pasos para levantarlo están en [Con n8n](#con-n8n).
 
 Claude **no busca errores ni decide**, eso lo hacen las reglas. Antes de usar su respuesta, el código revisa que hable de todas las partes con diferencias y de ninguna otra. Si no, la descarta. El texto de todos modos puede equivocarse, por eso la lista original siempre va abajo.
 
-Es **opcional**: sin clave, o si Claude falla, la conciliación y el Excel salen igual. Para usarlo necesitas una clave de la [API de Claude](https://platform.claude.com/), que se paga por uso:
+> **Es opcional y aquí está apagado.** La API de Claude se paga por uso y este es un proyecto de práctica, así que no la contraté. El código está completo y probado con respuestas simuladas, pero todavía no lo he corrido con la API real.
+
+Sin clave nunca se llama a Claude y no se cobra nada: la conciliación, el Excel y n8n funcionan igual. Si Claude falla, también.
+
+Si tú sí quieres prenderlo, necesitas una clave de la [API de Claude](https://platform.claude.com/):
 
 1. Copia `.env.example` a `.env`, si no lo has hecho, y pon la clave en `ANTHROPIC_API_KEY`.
 2. Pruébalo solo:
@@ -331,7 +335,7 @@ Es **opcional**: sin clave, o si Claude falla, la conciliación y el Excel salen
 
 3. Para verlo en n8n, vuelve a levantar la API con `podman compose up -d --build --no-deps api n8n` e importa otra vez el flujo (paso 3 de [Con n8n](#con-n8n)).
 
-Las diferencias se mandan a Anthropic. Aquí los datos son inventados; con datos reales hace falta permiso de la empresa.
+Con la clave puesta, las diferencias se mandan a Anthropic. Aquí los datos son inventados; con datos reales hace falta permiso de la empresa.
 
 ### 7. Pruebas
 
