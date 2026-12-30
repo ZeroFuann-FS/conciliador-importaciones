@@ -56,10 +56,11 @@ flowchart LR
 
 Cada herramienta hace solo su parte: n8n decide **cuándo** corre y Python decide **qué** está mal. Por eso las reglas se pueden probar y cambiar sin tocar el flujo.
 
-Hay dos partes que se corren por separado y no son parte de este recorrido:
+Hay tres partes que se corren por separado y no son parte de este recorrido:
 
 - **SQL Server**: las mismas 4 reglas, pero escritas como consultas.
 - **Limpieza**: arregla una factura con los problemas típicos de un archivo real, como fechas cambiadas o filas repetidas.
+- **S3 y Lambda**: la misma conciliación, preparada para la nube de AWS.
 
 ## Pruébalo rápido
 
@@ -122,7 +123,8 @@ El resultado sale en el nodo **Armar resumen**: 5 diferencias en 10 renglones.
 | [Reporte](#4-reporte-en-excel) | Pone las diferencias en un Excel | `reporte.py` |
 | [n8n](#5-automatización-con-n8n) | Lo corre solo | `api.py` y `n8n/` |
 | [Resumen con Claude](#6-resumen-con-claude) | Explica las diferencias en español | `resumen.py` |
-| [Pruebas](#7-pruebas) | Revisa que las reglas sigan bien | `tests/` |
+| [S3 y Lambda](#7-s3-y-lambda) | Concilia cuando llegan los archivos | `nube.py` |
+| [Pruebas](#8-pruebas) | Revisa que las reglas sigan bien | `tests/` |
 
 Los archivos de Python están en `src/conciliador_importaciones/`.
 
@@ -337,7 +339,21 @@ Si tú sí quieres prenderlo, necesitas una clave de la [API de Claude](https://
 
 Con la clave puesta, las diferencias se mandan a Anthropic. Aquí los datos son inventados; con datos reales hace falta permiso de la empresa.
 
-### 7. Pruebas
+### 7. S3 y Lambda
+
+**Qué hace:** cuando los 3 archivos ya están en una carpeta de S3 (los archivos en la nube de AWS), una función de Lambda los concilia y deja ahí el Excel.
+
+**Por qué está:** con n8n la computadora debe estar prendida. Así bastaría con subir los archivos.
+
+```bash
+uv run python src/conciliador_importaciones/probar_nube.py
+```
+
+Los sube uno por uno: con los dos primeros la función contesta «esperando», y con el tercero concilia y encuentra las 5 diferencias. El Excel queda en `datos/salida/reporte_nube.xlsx`.
+
+> **Corre en un AWS simulado** ([moto](https://docs.getmoto.org/)), sin cuenta, sin internet y sin costo. Todavía no lo he corrido en AWS real. Lo que faltaría está en [`docs/notas-nube.md`](docs/notas-nube.md).
+
+### 8. Pruebas
 
 **Qué hace:** corre el código con datos de los que ya se sabe la respuesta y revisa que salga esa.
 
@@ -347,7 +363,7 @@ Con la clave puesta, las diferencias se mandan a Anthropic. Aquí los datos son 
 uv run pytest
 ```
 
-Son 33 y no necesitan la base de datos ni n8n:
+Son 43 y no necesitan la base de datos, n8n ni AWS:
 
 | Archivo | Qué revisa |
 |---|---|
@@ -356,6 +372,7 @@ Son 33 y no necesitan la base de datos ni n8n:
 | `test_reporte.py` | Que el Excel traiga sus 2 hojas, también cuando no hay diferencias |
 | `test_api.py` | Que la API regrese las diferencias, y qué contesta cuando algo falla |
 | `test_resumen.py` | Que se descarte el resumen si Claude inventa u olvida una parte, sin llamarlo de verdad |
+| `test_nube.py` | Que la Lambda espere los 3 archivos, no mezcle carpetas y no se dispare a sí misma |
 
 ## Apagar
 
@@ -371,10 +388,10 @@ Los datos se quedan guardados en los volúmenes `datos-sql` y `datos-n8n`. Si qu
 datos/entrada/   CSV de ejemplo (pedimentos, facturas e inventario)
 datos/salida/    reporte en Excel (se genera, no se sube)
 datos/sucios/    las mismas facturas, pero sucias, para practicar la limpieza
-docs/            conceptos de comercio exterior y notas de SQL, pandas, conciliación, reporte, pruebas, n8n y Claude
+docs/            conceptos de comercio exterior y notas de SQL, pandas, conciliación, reporte, pruebas, n8n, Claude y la nube
 n8n/             flujo de n8n para importar
 sql/             scripts de la base de datos
-src/             código de Python (limpieza, conciliación, reporte en Excel, resumen con Claude y API)
+src/             código de Python (limpieza, conciliación, reporte en Excel, resumen con Claude, API y Lambda)
 tests/           pruebas con pytest
 Containerfile    contenedor de la API
 compose.yaml     contenedores de SQL Server, la API y n8n
