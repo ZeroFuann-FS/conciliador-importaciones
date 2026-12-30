@@ -1,6 +1,6 @@
 [project]
 name = "conciliador-importaciones"
-version = "0.1.0"
+version = "1.0.0"
 description = "Compara pedimentos, facturas e inventario de una importación y reporta qué no cuadra"
 readme = "README.md"
 authors = [
