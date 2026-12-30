@@ -2,6 +2,10 @@
 
 Compara los papeles de una importación contra lo que de verdad llegó al almacén, y avisa qué no cuadra.
 
+**Hecho con** Python, pandas, SQL Server, n8n, Podman y pytest. Preparado también para S3 y Lambda de AWS.
+
+[El problema](#el-problema) · [Por qué lo hice](#por-qué-lo-hice) · [Cómo funciona](#cómo-funciona) · [Pruébalo](#pruébalo-rápido) · [Las partes](#las-partes-del-proyecto) · [Qué está probado](#qué-está-probado-y-qué-no)
+
 ## El problema
 
 Cuando una empresa importa piezas, la misma compra queda anotada en tres lugares:
@@ -12,11 +16,15 @@ Cuando una empresa importa piezas, la misma compra queda anotada en tres lugares
 | **Factura** | Lo que cobró el proveedor | `facturas.csv` |
 | **Inventario** | Lo que llegó al almacén | `inventario.csv` |
 
-Los tres deberían decir lo mismo, pero no siempre pasa. Por ejemplo, en los datos de este proyecto:
+Los tres deberían decir lo mismo, pero no siempre pasa. Este es un caso de los datos del proyecto:
 
-> De la parte **ARN-2045** se declararon **500** piezas en la aduana, pero al almacén llegaron **480**. Faltan 20.
+![La parte ARN-2045 dice 500 piezas en la factura y en el pedimento, pero 480 en el inventario: faltan 20](docs/img/problema.png)
 
 Con 10 renglones eso se encuentra a mano. Con miles ya no, y un error así puede acabar en una multa o en pagar piezas que nunca llegaron.
+
+## Por qué lo hice
+
+Quería aprender SQL Server, pandas y n8n resolviendo un problema completo, y no con ejercicios sueltos. Elegí las importaciones porque el problema es real y se entiende rápido: tres papeles que deberían decir lo mismo, y un error que cuesta dinero si nadie lo ve.
 
 ## Qué encuentra
 
@@ -29,7 +37,11 @@ Con 10 renglones eso se encuentra a mano. Con miles ya no, y un error así puede
 
 Las diferencias de hasta $1 no se marcan, porque casi siempre son centavos de redondeo.
 
-Al final deja un Excel con todas las diferencias. Puede correr solo con n8n, y también está preparado para la nube de AWS. Tiene un paso opcional para que Claude explique las diferencias en español.
+Así queda el reporte en Excel:
+
+![Reporte en Excel con las 5 diferencias: error, pedimento, número de parte y detalle](docs/img/reporte.png)
+
+Puede correr solo con n8n, y también está preparado para la nube de AWS. Tiene un paso opcional para que Claude explique las diferencias en español.
 
 > Es un proyecto de práctica y los datos son 100 % inventados.
 
@@ -45,6 +57,8 @@ El trabajo siempre es el mismo: leer los 3 archivos, compararlos con 4 reglas y 
 | **Estado** | Funcionando | Probado en un AWS simulado |
 
 Son dos caminos separados: n8n no necesita a Lambda, ni Lambda a n8n.
+
+![Diagrama completo: n8n o S3 con Lambda arrancan las mismas 4 reglas, que dejan un Excel. Limpieza y SQL Server se corren aparte](docs/img/diagrama.png)
 
 ### Camino 1: n8n
 
@@ -403,6 +417,16 @@ Son 43 y no necesitan la base de datos, n8n ni AWS:
 | `test_resumen.py` | Que se descarte el resumen si Claude inventa u olvida una parte, sin llamarlo de verdad |
 | `test_nube.py` | Que la Lambda espere los 3 archivos, no mezcle carpetas y no se dispare a sí misma |
 
+## Decisiones importantes
+
+| Decisión | Por qué |
+|---|---|
+| Las reglas deciden, no la IA | Con los mismos datos siempre sale lo mismo, y se puede probar |
+| Tolerancia de $1 | Para no llenar el reporte de centavos por redondeo |
+| Unir por pedimento **y** número de parte | La misma parte puede venir en varios pedimentos |
+| Las reglas separadas de quien las arranca | n8n y Lambda usan el mismo código, sin copiarlo |
+| Errores puestos a propósito en los datos | Se sabe de antemano qué debe salir ([`ERRORES.md`](ERRORES.md)) |
+
 ## Qué está probado y qué no
 
 | Parte | Estado |
@@ -427,6 +451,7 @@ Los datos se quedan guardados en los volúmenes `datos-sql` y `datos-n8n`. Si qu
 datos/entrada/   CSV de ejemplo (pedimentos, facturas e inventario)
 datos/salida/    reporte en Excel (se genera, no se sube)
 datos/sucios/    las mismas facturas, pero sucias, para practicar la limpieza
+docs/img/        imágenes de este README
 docs/            conceptos de comercio exterior y notas de SQL, pandas, conciliación, reporte, pruebas, n8n, Claude y la nube
 n8n/             flujo de n8n para importar
 sql/             scripts de la base de datos
@@ -436,3 +461,7 @@ Containerfile    contenedor de la API
 compose.yaml     contenedores de SQL Server, la API y n8n
 pyproject.toml   dependencias de Python (las maneja uv)
 ```
+
+## Autor
+
+Jose Juan Juarez Martinez, [ZeroFuann-FS](https://github.com/ZeroFuann-FS) · [Portafolio](https://zerofuann.vercel.app)
