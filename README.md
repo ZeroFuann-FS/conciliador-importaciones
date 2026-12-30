@@ -29,11 +29,24 @@ Con 10 renglones eso se encuentra a mano. Con miles ya no, y un error así puede
 
 Las diferencias de hasta $1 no se marcan, porque casi siempre son centavos de redondeo.
 
-Al final deja un Excel con todas las diferencias, y con n8n puede correr solo. También tiene un paso opcional para que Claude las explique en español.
+Al final deja un Excel con todas las diferencias. Puede correr solo con n8n, y también está preparado para la nube de AWS. Tiene un paso opcional para que Claude explique las diferencias en español.
 
 > Es un proyecto de práctica y los datos son 100 % inventados.
 
 ## Cómo funciona
+
+El trabajo siempre es el mismo: leer los 3 archivos, compararlos con 4 reglas y dejar un Excel. Lo que cambia es **quién lo arranca**, y hay dos formas:
+
+| | n8n | S3 y Lambda |
+|---|---|---|
+| **Cuándo corre** | Con un horario o un clic | Cuando llegan los archivos |
+| **Dónde** | En tu computadora, que debe estar prendida | En la nube de AWS |
+| **Además** | Arma un resumen según el resultado | Solo deja el Excel |
+| **Estado** | Funcionando | Probado en un AWS simulado |
+
+Son dos caminos separados: n8n no necesita a Lambda, ni Lambda a n8n.
+
+### Camino 1: n8n
 
 ```mermaid
 flowchart LR
@@ -56,11 +69,27 @@ flowchart LR
 
 Cada herramienta hace solo su parte: n8n decide **cuándo** corre y Python decide **qué** está mal. Por eso las reglas se pueden probar y cambiar sin tocar el flujo.
 
-Hay tres partes que se corren por separado y no son parte de este recorrido:
+### Camino 2: S3 y Lambda
+
+```mermaid
+flowchart LR
+    A["Subes un CSV"] --> B[("S3<br>entrada/")]
+    B -->|avisa| C{"¿Ya están<br>los 3?<br>(Lambda)"}
+    C -->|no| D["Espera al<br>siguiente"]
+    C -->|sí| E["Compara con<br>las mismas 4 reglas"]
+    E --> F[("S3<br>salida/<br>Excel")]
+```
+
+1. **S3 guarda los archivos** y avisa cada vez que llega uno.
+2. **Lambda corre el código** con cada aviso. Si falta algún archivo, termina y espera el siguiente aviso.
+3. **Cuando ya están los 3**, concilia y deja el Excel en otra carpeta.
+
+### Lo que se corre aparte
+
+Hay dos partes que no son de ninguno de los dos caminos:
 
 - **SQL Server**: las mismas 4 reglas, pero escritas como consultas.
 - **Limpieza**: arregla una factura con los problemas típicos de un archivo real, como fechas cambiadas o filas repetidas.
-- **S3 y Lambda**: la misma conciliación, preparada para la nube de AWS.
 
 ## Pruébalo rápido
 
@@ -373,6 +402,16 @@ Son 43 y no necesitan la base de datos, n8n ni AWS:
 | `test_api.py` | Que la API regrese las diferencias, y qué contesta cuando algo falla |
 | `test_resumen.py` | Que se descarte el resumen si Claude inventa u olvida una parte, sin llamarlo de verdad |
 | `test_nube.py` | Que la Lambda espere los 3 archivos, no mezcle carpetas y no se dispare a sí misma |
+
+## Qué está probado y qué no
+
+| Parte | Estado |
+|---|---|
+| Limpieza, SQL Server, reglas, Excel y n8n | Corridos de verdad en mi computadora |
+| S3 y Lambda | Solo en un AWS simulado |
+| Resumen con Claude | Solo con respuestas simuladas |
+
+**Lo que sigue pendiente:** detectar lo que llegó al almacén sin declararse, y correr S3 y Lambda en AWS real.
 
 ## Apagar
 

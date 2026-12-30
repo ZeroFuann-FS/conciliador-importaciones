@@ -1,7 +1,7 @@
 [project]
 name = "conciliador-importaciones"
 version = "0.1.0"
-description = "Add your description here"
+description = "Compara pedimentos, facturas e inventario de una importación y reporta qué no cuadra"
 readme = "README.md"
 authors = [
     { name = "ZeroFuann-Fs", email = "josejuanjuarezmartinez28@gmail.com" }
@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-conciliador-importaciones = "conciliador_importaciones:main"
+conciliador-importaciones = "conciliador_importaciones.reporte:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
